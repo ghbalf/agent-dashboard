@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  dashboard:
+    build: .
+    image: ghbalf/agent-dashboard:latest
+    container_name: agent-dashboard
+    ports:
+      - "8090:80"
+    volumes:
+      - ./registry.json:/usr/share/nginx/html/registry.json:ro
+    restart: unless-stopped
