@@ -1,0 +1,4 @@
+fritz-version/
+__pycache__/
+*.pyc
+.DS_Store

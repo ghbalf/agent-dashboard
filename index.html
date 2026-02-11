@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent-Dashboard</title>
+    <link rel="stylesheet" href="css/dark-theme.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Agent-Dashboard</h1>
+            <nav class="tabs">
+                <button class="tab-btn active" data-tab="kanban">Projekte</button>
+                <button class="tab-btn" data-tab="agents">Agenten</button>
+            </nav>
+        </header>
+
+        <div id="kanban-view" class="view active kanban-view">
+            <div class="column">
+                <h2>Geplant</h2>
+                <div class="card-list" id="planned-cards"></div>
+            </div>
+            <div class="column">
+                <h2>In Arbeit</h2>
+                <div class="card-list" id="working-cards"></div>
+            </div>
+            <div class="column">
+                <h2>Fertig</h2>
+                <div class="card-list" id="done-cards"></div>
+            </div>
+        </div>
+
+        <div id="agents-view" class="view">
+            <div class="agents-grid">
+                <div class="agent-card">
+                    <div class="agent-avatar">🐉</div>
+                    <h3>Siegfried</h3>
+                    <div class="agent-status">Idle</div>
+                    <div class="projects-list" id="agent-siegfried"></div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-avatar">📋</div>
+                    <h3>Paul</h3>
+                    <div class="agent-status">Idle</div>
+                    <div class="projects-list" id="agent-paul"></div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-avatar">🔧</div>
+                    <h3>Fritz</h3>
+                    <div class="agent-status">Idle</div>
+                    <div class="projects-list" id="agent-fritz"></div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-avatar">🔍</div>
+                    <h3>Lisa</h3>
+                    <div class="agent-status">Idle</div>
+                    <div class="projects-list" id="agent-lisa"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "projects": [
+    {
+      "id": "noiseless-memory",
+      "name": "Noiseless Memory Protocol",
+      "path": "projects/noiseless-memory/",
+      "status": "active",
+      "assignee": "siegfried",
+      "created": "2026-02-11",
+      "updated": "2026-02-11",
+      "progress": 0.3,
+      "description": "Memory-Dateien in LLM-optimiertes Format komprimieren für Token-Einsparung"
+    },
+    {
+      "id": "llama-cpp-caching",
+      "name": "llama.cpp Slot-Caching PoC",
+      "path": "projects/llama-cpp-caching/",
+      "status": "active",
+      "assignee": "fritz",
+      "created": "2026-02-11",
+      "updated": "2026-02-11",
+      "progress": 0.23,
+      "description": "Persistenter KV-Cache pro Slot als Alternative zu Ollama für Multi-Agent-Prompt-Caching"
+    },
+    {
+      "id": "searxng-provider",
+      "name": "SearXNG Provider Extension",
+      "path": "projects/searxng-provider/",
+      "status": "planned",
+      "assignee": "fritz",
+      "created": "2026-02-11",
+      "updated": "2026-02-11",
+      "progress": 0.0,
+      "description": "OpenClaw Extension für SearXNG als kostenlose Web-Suche Alternative zu Brave"
+    },
+    {
+      "id": "dashboard",
+      "name": "Agent-Dashboard",
+      "path": "projects/dashboard/",
+      "status": "active",
+      "assignee": "fritz",
+      "created": "2026-02-11",
+      "updated": "2026-02-11",
+      "progress": 1.0,
+      "description": "Web-Dashboard für Agent-Team: Kanban-Projektansicht + Agenten-Visualisierung mit Auftrag-Fluss (Siegfried → Paul → Fritz/Lisa)"
+    },
+    {
+      "id": "smart-home-voice",
+      "name": "Siegfried Smart Home Voice",
+      "path": "docs/SMART_HOME_VOICE.md",
+      "status": "planned",
+      "assignee": "siegfried",
+      "created": "2026-02-07",
+      "updated": "2026-02-11",
+      "progress": 0.05,
+      "description": "Sprach-Terminals mit Mikro+Lautsprecher, Speaker Verification, Voxtral STT + CosyVoice TTS"
+    },
+    {
+      "id": "yaplspd",
+      "name": "YAPLSPD — Perl LSP Server",
+      "path": "projects/yaplspd/",
+      "status": "planned",
+      "assignee": "fritz",
+      "created": "2026-02-11",
+      "updated": "2026-02-11",
+      "progress": 0.0,
+      "description": "Yet Another Perl Language Server Protocol Daemon"
+    }
+  ]
+}
