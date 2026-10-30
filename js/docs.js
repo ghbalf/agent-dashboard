@@ -23,6 +23,13 @@ function dEsc(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Projekt-Schlüssel: gleicher Ordnername in unterschiedlichen Wurzeln bleibt unterscheidbar
+function dPkey(it) { return (it.root || '') + '|' + it.project; }
+function dPlabel(it) { return it.project + (it.root ? ' · ' + it.root : ''); }
+function dRootBadge(it) {
+    return it.root ? ` <span class="docs-root-badge" title="${dEsc(it.fullpath)}">${dEsc(it.root)}</span>` : '';
+}
+
 function dDate(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     return m ? `${m[3]}.${m[2]}.${m[1]}` : (iso || '');
@@ -78,9 +85,9 @@ async function renderDocsView() {
 function docsFiltered() {
     const q = docsState.search.trim().toLowerCase();
     let rows = docsState.items.filter(it => {
-        if (docsState.project && it.project !== docsState.project) return false;
+        if (docsState.project && dPkey(it) !== docsState.project) return false;
         if (!q) return true;
-        if (`${it.title} ${it.project}`.toLowerCase().includes(q)) return true;
+        if (`${it.title} ${it.project} ${it.root || ''}`.toLowerCase().includes(q)) return true;
         return !!(docsState.inContent && docsState.contentHits && docsState.contentHits.has(it.nr));
     });
     const k = docsState.sortKey;
@@ -88,7 +95,7 @@ function docsFiltered() {
     rows.sort((a, b) => {
         let r;
         if (k === 'nr') r = a.nr - b.nr;
-        else r = String(a[k]).localeCompare(String(b[k]), 'de', { sensitivity: 'base', numeric: true });
+        else r = String(k === 'project' ? dPlabel(a) : a[k]).localeCompare(String(k === 'project' ? dPlabel(b) : b[k]), 'de', { sensitivity: 'base', numeric: true });
         if (r === 0) r = a.nr - b.nr;
         return r * dir;
     });
@@ -107,8 +114,9 @@ function renderDocsList() {
         return;
     }
 
-    const projects = [...new Set(s.items.map(i => i.project))].sort((a, b) => a.localeCompare(b, 'de'));
-    if (s.project && !projects.includes(s.project)) s.project = '';
+    const projMap = new Map(s.items.map(i => [dPkey(i), dPlabel(i)]));
+    const projects = [...projMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'de'));
+    if (s.project && !projMap.has(s.project)) s.project = '';
     const rows = docsFiltered();
     const arrow = key => key === s.sortKey ? (s.sortDir === 'asc' ? ' ▲' : ' ▼') : '';
     const th = (key, label, cls = '') =>
@@ -120,7 +128,7 @@ function renderDocsList() {
             <label class="docs-check" title="Durchsucht zusätzlich den Text aller Dokumente"><input type="checkbox" id="docs-incontent" ${s.inContent ? 'checked' : ''}> auch im Inhalt suchen</label>
             <select id="docs-project" class="docs-input">
                 <option value="">Alle Projekte</option>
-                ${projects.map(p => `<option value="${dEsc(p)}" ${p === s.project ? 'selected' : ''}>${dEsc(p)}</option>`).join('')}
+                ${projects.map(([k, label]) => `<option value="${dEsc(k)}" ${k === s.project ? 'selected' : ''}>${dEsc(label)}</option>`).join('')}
             </select>
             <span class="docs-spacer"></span>
             <button class="docs-btn" id="docs-toggle-removed">${s.showRemoved ? '← Zurück zur Liste' : `🗑 Entfernte anzeigen (${s.removedCount})`}</button>
@@ -140,7 +148,7 @@ function renderDocsList() {
                 return `<tr class="docs-row ${it.exists === false ? 'docs-row--missing' : ''}" data-nr="${it.nr}" tabindex="0">
                     <td class="docs-col-nr">${it.nr}</td>
                     <td class="docs-col-date">${dDate(it.date)}</td>
-                    <td class="docs-col-project">${dEsc(it.project)}</td>
+                    <td class="docs-col-project">${dEsc(it.project)}${dRootBadge(it)}</td>
                     <td class="docs-col-title">${dEsc(it.title)}${it.exists === false ? ' <span class="docs-missing">(Datei fehlt)</span>' : ''}
                         ${snip ? `<div class="docs-snippet">…${dEsc(snip)}…</div>` : ''}</td>
                     <td class="docs-col-act">${s.showRemoved
@@ -270,11 +278,11 @@ async function docsOpenAddDialog() {
 
     const draw = () => {
         const q = el.querySelector('.docs-add-search').value.trim().toLowerCase();
-        const shown = cands.filter(c => !q || `${c.relpath} ${c.title} ${c.project}`.toLowerCase().includes(q));
+        const shown = cands.filter(c => !q || `${c.relpath} ${c.title} ${c.project} ${c.root || ''}`.toLowerCase().includes(q));
         listEl.innerHTML = shown.map(c => `
             <div class="docs-cand ${selected && selected.path === c.path ? 'docs-cand--sel' : ''}" data-path="${dEsc(c.path)}" tabindex="0">
                 <div class="docs-cand__title">${dEsc(c.title)}</div>
-                <div class="docs-cand__meta">${dEsc(c.relpath)} · ${dDate(c.date)}</div>
+                <div class="docs-cand__meta">${c.root ? `<span class="docs-root-badge">${dEsc(c.root)}</span> ` : ''}${dEsc(c.relpath)} · ${dDate(c.date)}</div>
             </div>`).join('') || '<div class="docs-empty">Keine Dateien gefunden.</div>';
         listEl.querySelectorAll('.docs-cand').forEach(n => {
             const pick = () => {
@@ -282,7 +290,7 @@ async function docsOpenAddDialog() {
                 field('title').value = selected.title;
                 field('project').value = selected.project;
                 field('date').value = selected.date;
-                el.querySelector('.docs-add-path').textContent = 'Datei: ' + selected.path;
+                el.querySelector('.docs-add-path').textContent = 'Datei: ' + (selected.root ? '(' + selected.root + ') ' : '') + selected.relpath;
                 form.hidden = false;
                 okBtn.disabled = false;
                 draw();
@@ -352,7 +360,7 @@ function renderDocsReader() {
             <span class="docs-readonly">🔒 Nur Lesen</span>
         </div>
         <div class="docs-reader-meta">
-            <strong>Nr ${d.nr}</strong> · ${dDate(d.date)} · Projekt: ${dEsc(d.project)} · Datei: <code>${dEsc(d.path)}</code>
+            <strong>Nr ${d.nr}</strong> · ${dDate(d.date)} · Projekt: ${dEsc(d.project)}${dRootBadge(d)} · Datei: <code>${dEsc(d.fullpath)}</code>
         </div>
         <article class="docs-article">${d.html}</article>
         <div class="docs-reader-bar docs-reader-bar--bottom">

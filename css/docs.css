@@ -60,13 +60,18 @@
 .docs-arrow { color: var(--accent); display: inline-block; min-width: 1.4em; }
 .docs-col-nr { width: 60px; color: var(--text-secondary); }
 .docs-col-date { width: 110px; white-space: nowrap; }
-.docs-col-project { width: 200px; color: var(--text-secondary); }
+.docs-col-project { width: 230px; color: var(--text-secondary); }
 .docs-col-act { width: 1%; white-space: nowrap; text-align: right !important; }
 .docs-row { cursor: pointer; }
 .docs-row:hover, .docs-row:focus { background: rgba(0,122,204,0.14); outline: none; }
 .docs-row:last-child td { border-bottom: none; }
 .docs-row--missing .docs-col-title { color: var(--text-secondary); }
 .docs-missing { color: #ff8a80; font-size: 0.85rem; }
+.docs-root-badge {
+    display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--border);
+    border-radius: 4px; font-size: 0.75rem; color: var(--text-secondary); background: var(--bg-tertiary);
+    white-space: nowrap; vertical-align: 1px;
+}
 .docs-snippet { color: var(--text-secondary); font-size: 0.88rem; margin-top: 4px; }
 .docs-empty { color: var(--text-secondary); text-align: center; padding: 30px 16px !important; font-style: italic; }
 

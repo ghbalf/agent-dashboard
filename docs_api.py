@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Dokumente-API für das Agent-Dashboard (nur Standardbibliothek + markdown).
 
-Liest Markdown-Dokumente unter /home/alf/.openclaw/workspace/projects/ NUR dann,
-wenn sie in der Registry (data/documents.json) stehen. Schreibt ausschließlich
+Liest Markdown-Dokumente unter /home/alf/.openclaw/workspace/projects/ und
+/home/alf/Projects/ NUR dann, wenn sie in der Registry (data/documents.json) stehen. Schreibt ausschließlich
 die Registry-Datei, niemals ein Dokument.
 
 Endpunkte (nginx leitet /api/docs/ hierher, Präfix wird hier entfernt):
@@ -31,6 +31,14 @@ import markdown
 
 WORKSPACE = "/home/alf/.openclaw/workspace"
 PROJECTS = os.path.realpath(os.path.join(WORKSPACE, "projects"))
+HOME_PROJECTS = os.path.realpath("/home/alf/Projects")
+# Erlaubte Projektwurzeln: (realpath, Kürzel für die Anzeige, max. Suchtiefe in Ordnerebenen,
+# ob fremde Klone/Venvs/Modelle herausgefiltert werden)
+ROOTS = [
+    (PROJECTS, "", 8, False),
+    (HOME_PROJECTS, "~/Projects", 3, True),
+]
+OWN_GITHUB_RE = re.compile(r"github\.com[/:]ghbalf/", re.I)
 REGISTRY = os.path.join(WORKSPACE, "projects", "dashboard", "data", "documents.json")
 LOCKFILE = REGISTRY + ".lock"
 HOST = os.environ.get("DOCS_API_HOST", "0.0.0.0")
@@ -48,7 +56,8 @@ SKIP_DIR_SUFFIX = ("-cache", "_cache", "-venv", "_venv")
 # Dateinamen, die nie angeboten/eingetragen werden (TODO, task_*, ...)
 SKIP_FILES_RE = re.compile(r"^(todo\.md|task_.*\.md)$", re.I)
 # Wohnungstopologie u. ä. nie eintragen
-FORBIDDEN_PATH_RE = re.compile(r"topologie", re.I)
+FORBIDDEN_PATH_RE = re.compile(
+    r"topolog|(?<![a-z])(rooms?|r(ä|ae)ume)(?![a-z])|fhem[-_ ]?ger(ä|ae)te|mqtt[-_ ]?topics?", re.I)
 
 _write_lock = threading.Lock()
 
@@ -104,15 +113,25 @@ class _Locked:
         _write_lock.release()
 
 
+def root_of(real):
+    """(root_realpath, label, depth, filter) der Wurzel, unter der real liegt, sonst None."""
+    for r in ROOTS:
+        if real == r[0] or real.startswith(r[0] + os.sep):
+            return r
+    return None
+
+
 def safe_abs(path):
-    """Löst einen (relativen oder absoluten) Pfad auf und prüft alle Regeln.
+    """Löst einen (relativen, ~- oder absoluten) Pfad auf und prüft alle Regeln.
     Gibt den realpath zurück oder wirft RegistryError."""
     if not path or "\x00" in path:
         raise RegistryError("Pfad fehlt", 400)
-    p = path if os.path.isabs(path) else os.path.join(WORKSPACE, path)
+    p = os.path.expanduser(path)
+    p = p if os.path.isabs(p) else os.path.join(WORKSPACE, p)
     real = os.path.realpath(p)
-    if real != PROJECTS and not real.startswith(PROJECTS + os.sep):
-        raise RegistryError("Pfad liegt nicht unter projects/", 403)
+    root = root_of(real)
+    if root is None or real == root[0]:
+        raise RegistryError("Pfad liegt nicht unter einer erlaubten Projektwurzel", 403)
     if not real.lower().endswith(".md"):
         raise RegistryError("Nur .md-Dateien sind erlaubt", 400)
     if FORBIDDEN_PATH_RE.search(real) or FORBIDDEN_PATH_RE.search(path):
@@ -123,11 +142,19 @@ def safe_abs(path):
 
 
 def rel_to_workspace(real):
-    return os.path.relpath(real, WORKSPACE)
+    """Speicherform des Pfads: relativ zum Workspace für projects/, sonst absolut."""
+    if root_of(real)[0] == PROJECTS:
+        return os.path.relpath(real, WORKSPACE)
+    return real
+
+
+def root_label(real):
+    r = root_of(real)
+    return r[1] if r else ""
 
 
 def project_of(real):
-    rel = os.path.relpath(real, PROJECTS)
+    rel = os.path.relpath(real, root_of(real)[0])
     parts = rel.split(os.sep)
     return parts[0] if len(parts) > 1 else "(projects)"
 
@@ -168,6 +195,17 @@ def _valid_date(s):
         return False
 
 
+def decorate(it):
+    """Anzeige-Felder ergänzen: root (Kürzel, leer für projects/) und fullpath."""
+    e = dict(it)
+    p = it["path"]
+    full = p if os.path.isabs(p) else os.path.join(WORKSPACE, p)
+    e["fullpath"] = os.path.realpath(full)
+    r = root_of(e["fullpath"])
+    e["root"] = r[1] if r else ""
+    return e
+
+
 def add_document(path, title=None, project=None, date=None):
     """Idempotent. Gibt (eintrag, neu_angelegt) zurück."""
     real = safe_abs(path)
@@ -179,7 +217,7 @@ def add_document(path, title=None, project=None, date=None):
                     it["removed"] = False
                     it.pop("removed_at", None)
                     _save(data)
-                return it, False
+                return decorate(it), False
         if date and not _valid_date(date):
             raise RegistryError("Datum muss JJJJ-MM-TT sein", 400)
         item = {
@@ -194,7 +232,7 @@ def add_document(path, title=None, project=None, date=None):
         data["next_nr"] += 1  # Nr wird nie wiederverwendet (auch nach Entfernen)
         data["items"].append(item)
         _save(data)
-        return item, True
+        return decorate(item), True
 
 
 def set_removed(nr, removed):
@@ -207,7 +245,7 @@ def set_removed(nr, removed):
                 else:
                     it.pop("removed_at", None)
                 _save(data)
-                return it
+                return decorate(it)
     raise RegistryError("Eintrag nicht gefunden", 404)
 
 
@@ -216,7 +254,7 @@ def list_items(removed=False):
     for it in _load()["items"]:
         if bool(it.get("removed")) != removed:
             continue
-        e = dict(it)
+        e = decorate(it)
         try:
             e["exists"] = os.path.isfile(safe_abs(it["path"]))
         except RegistryError:
@@ -324,43 +362,78 @@ def read_doc(item):
 # ───────────────────────── Kandidaten ─────────────────────────
 
 def _skip_dir(name):
+    low = name.lower()
     return name in SKIP_DIRS or name.startswith(".") or name.endswith(SKIP_DIR_SUFFIX) \
+        or low.endswith((".save", ".bak")) or "venv" in low \
         or bool(FORBIDDEN_PATH_RE.search(name))
+
+
+def _foreign_clone(d):
+    """True, wenn d ein git-Repo mit Remote ist, der nicht auf github.com/ghbalf zeigt.
+    Repos ohne Remote gelten als eigene."""
+    cfg = os.path.join(d, ".git", "config")
+    if not os.path.isfile(cfg):
+        return False
+    try:
+        with open(cfg, encoding="utf-8", errors="replace") as f:
+            urls = re.findall(r"^\s*url\s*=\s*(\S+)", f.read(), re.M)
+    except OSError:
+        return False
+    return bool(urls) and not any(OWN_GITHUB_RE.search(u) for u in urls)
+
+
+def _not_a_project_dir(d):
+    """Venv oder Modellverzeichnis (pyvenv.cfg / *.safetensors)."""
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return True
+    return "pyvenv.cfg" in names or any(n.endswith((".safetensors", ".gguf")) for n in names)
 
 
 def candidates(q=""):
     known = {it["path"] for it in _load()["items"]}
     q = q.strip().lower()
     out = []
-    for root, dirs, files in os.walk(PROJECTS, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if not _skip_dir(d))
-        if os.path.realpath(root) == PROJECTS:
-            files = []  # lose Dateien direkt unter projects/ nicht anbieten
-        for fn in sorted(files):
-            if not fn.lower().endswith(".md") or SKIP_FILES_RE.match(fn):
-                continue
-            full = os.path.join(root, fn)
-            if os.path.islink(full):
-                continue
-            try:
-                real = safe_abs(full)
-            except RegistryError:
-                continue
-            rel = rel_to_workspace(real)
-            if rel in known:
-                continue
-            relp = os.path.relpath(real, PROJECTS)
-            if q and q not in relp.lower():
-                continue
-            out.append({
-                "path": rel,
-                "relpath": relp,
-                "project": project_of(real),
-                "title": default_title(real),
-                "date": file_date(real),
-            })
-            if len(out) >= 500:
-                return out
+    for root, label, max_depth, strict in ROOTS:
+        for cur, dirs, files in os.walk(root, followlinks=False):
+            depth = 0 if cur == root else cur[len(root):].count(os.sep)
+            keep = []
+            for d in sorted(dirs):
+                full = os.path.join(cur, d)
+                if _skip_dir(d) or os.path.islink(full) or depth + 1 > max_depth:
+                    continue
+                if strict and (_foreign_clone(full) or _not_a_project_dir(full)):
+                    continue
+                keep.append(d)
+            dirs[:] = keep
+            if depth == 0:
+                continue  # lose Dateien direkt unter der Wurzel nicht anbieten
+            for fn in sorted(files):
+                if not fn.lower().endswith(".md") or SKIP_FILES_RE.match(fn):
+                    continue
+                full = os.path.join(cur, fn)
+                if os.path.islink(full):
+                    continue
+                try:
+                    real = safe_abs(full)
+                except RegistryError:
+                    continue
+                if rel_to_workspace(real) in known:
+                    continue
+                relp = os.path.relpath(real, root)
+                if q and q not in (relp + " " + label).lower():
+                    continue
+                out.append({
+                    "path": rel_to_workspace(real),
+                    "relpath": relp,
+                    "root": label,
+                    "project": project_of(real),
+                    "title": default_title(real),
+                    "date": file_date(real),
+                })
+                if len(out) >= 600:
+                    break
     out.sort(key=lambda e: e["date"], reverse=True)
     return out
 
@@ -419,7 +492,7 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 it = get_item(int(m.group(1)))
                 text = read_doc(it)
-                out = dict(it)
+                out = decorate(it)
                 out["html"] = render_markdown(text)
                 out["file"] = os.path.basename(it["path"])
                 return out
