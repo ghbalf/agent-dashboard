@@ -1,0 +1,12 @@
+[Unit]
+Description=Agent-Dashboard Dokumente-API (Port 8092)
+
+[Service]
+ExecStart=/usr/bin/python3 /home/alf/.openclaw/workspace/projects/dashboard/docs_api.py
+WorkingDirectory=/home/alf/.openclaw/workspace/projects/dashboard
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
