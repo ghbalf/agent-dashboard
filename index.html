@@ -5,60 +5,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agent-Dashboard</title>
     <link rel="stylesheet" href="css/dark-theme.css">
+    <link rel="stylesheet" href="css/docs.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Agent-Dashboard</h1>
-            <nav class="tabs">
-                <button class="tab-btn active" data-tab="kanban">Projekte</button>
-                <button class="tab-btn" data-tab="agents">Agenten</button>
+    <div class="layout">
+        <aside class="sidebar">
+            <h1 class="logo">🐉</h1>
+            <nav class="nav-items">
+                <button class="nav-btn active" data-tab="agents">👥 Agenten</button>
+                <button class="nav-btn" data-tab="projects">📁 Projekte</button>
+                <button class="nav-btn" data-tab="council">🏛️ Council</button>
+                <button class="nav-btn" data-tab="protocols">📋 Protokolle</button>
+                <button class="nav-btn" data-tab="docs">📄 Dokumente</button>
+                <button class="nav-btn" data-tab="fabrik">🏭 Fabrik</button>
+                <button class="nav-btn" data-tab="cron">⏰ Cron Jobs</button>
+                <button class="nav-btn" data-tab="heartbeat">💓 Heartbeat</button>
             </nav>
-        </header>
+        </aside>
 
-        <div id="kanban-view" class="view active kanban-view">
-            <div class="column">
-                <h2>Geplant</h2>
-                <div class="card-list" id="planned-cards"></div>
-            </div>
-            <div class="column">
-                <h2>In Arbeit</h2>
-                <div class="card-list" id="working-cards"></div>
-            </div>
-            <div class="column">
-                <h2>Fertig</h2>
-                <div class="card-list" id="done-cards"></div>
-            </div>
-        </div>
+        <main class="main-content">
+            <section class="system-overview" id="system-overview">
+                <div class="system-overview__header">
+                    <h2>🩺 Systemstatus</h2>
+                    <span class="system-overview__updated" id="system-status-updated">lädt…</span>
+                </div>
+                <div class="system-overview__grid" id="system-status-grid"></div>
+            </section>
 
-        <div id="agents-view" class="view">
-            <div class="agents-grid">
-                <div class="agent-card">
-                    <div class="agent-avatar">🐉</div>
-                    <h3>Siegfried</h3>
-                    <div class="agent-status">Idle</div>
-                    <div class="projects-list" id="agent-siegfried"></div>
-                </div>
-                <div class="agent-card">
-                    <div class="agent-avatar">📋</div>
-                    <h3>Paul</h3>
-                    <div class="agent-status">Idle</div>
-                    <div class="projects-list" id="agent-paul"></div>
-                </div>
-                <div class="agent-card">
-                    <div class="agent-avatar">🔧</div>
-                    <h3>Fritz</h3>
-                    <div class="agent-status">Idle</div>
-                    <div class="projects-list" id="agent-fritz"></div>
-                </div>
-                <div class="agent-card">
-                    <div class="agent-avatar">🔍</div>
-                    <h3>Lisa</h3>
-                    <div class="agent-status">Idle</div>
-                    <div class="projects-list" id="agent-lisa"></div>
+            <!-- Agenten-Ansicht (Default) -->
+            <div id="agents-view" class="view active">
+                <h2 class="page-title">Agenten</h2>
+                <div class="agents-grid" id="agents-grid"></div>
+            </div>
+
+            <!-- Projekte-Ansicht (Vertikale Liste) -->
+            <div id="projects-view" class="view">
+                <h2 class="page-title">Projekte</h2>
+                <div class="projects-vertical" id="projects-list"></div>
+            </div>
+
+            <!-- Council-Decisions Ansicht -->
+            <div id="council-view" class="view">
+                <h2 class="page-title">Council Entscheidungen</h2>
+                <div id="council-decisions" class="council-decisions">
+                    <!-- Council Entscheidungen werden dynamisch geladen -->
                 </div>
             </div>
-        </div>
+
+            <!-- Protokolle Ansicht -->
+            <div id="protocols-view" class="view">
+                <h2 class="page-title">📋 Protokolle</h2>
+                <div class="protocols-container">
+                    <div class="protocols-sidebar">
+                        <input type="text" id="protocol-search" class="protocol-search" placeholder="🔍 Protokolle durchsuchen...">
+                        <div id="project-filters" class="project-filters"></div>
+                        <div id="protocol-list" class="protocol-list"></div>
+                    </div>
+                    <div id="protocol-viewer" class="protocol-viewer">
+                        <div class="protocol-placeholder">Wählen Sie ein Protokoll aus der Liste</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dokumente Ansicht (js/docs.js) -->
+            <div id="docs-view" class="view">
+                <h2 class="page-title">📄 Dokumente</h2>
+                <div id="docs-root" class="docs-root"></div>
+            </div>
+
+            <!-- Cron Jobs Ansicht -->
+            <div id="fabrik-view" class="view">
+                <iframe id="fabrik-frame" title="Fabrik-Board" style="width:100%;height:80vh;border:0;background:#fff;border-radius:8px"></iframe>
+            </div>
+            <div id="cron-view" class="view">
+                <h2 class="page-title">⏰ Cron Jobs</h2>
+                <div id="cron-jobs-container" class="cron-jobs-container"></div>
+            </div>
+
+            <!-- Heartbeat Ansicht -->
+            <div id="heartbeat-view" class="view">
+                <div class="heartbeat-view-header">
+                    <h2 class="page-title">💓 Heartbeat</h2>
+                    <div id="mqtt-status" class="mqtt-status mqtt-status--idle" title="MQTT status">
+                        <span class="mqtt-status__dot"></span>
+                        <span class="mqtt-status__label">MQTT idle</span>
+                    </div>
+                </div>
+                <div id="heartbeat-live" class="heartbeat-live"></div>
+                <div id="heartbeat-stats" class="heartbeat-stats"></div>
+                <div id="heartbeat-timeline" class="heartbeat-timeline"></div>
+            </div>
+        </main>
     </div>
 
     <!-- Modal -->
@@ -69,6 +106,10 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+    <script src="js/mqtt-client.js"></script>
+    <script src="js/docs.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
