@@ -10,6 +10,7 @@ Endpunkte (nginx leitet /api/docs/ hierher, Präfix wird hier entfernt):
   GET  /doc/<nr>              Metadaten + gerenderter HTML-Inhalt
   GET  /search?q=...          Volltextsuche im Inhalt der registrierten Dokumente
   GET  /candidates?q=...      .md-Dateien unter projects/*, die noch nicht eingetragen sind
+  GET  /projects              projects/registry.json (nginx: /registry.json), immer frisch gelesen
   POST /add      {path,title?,project?,date?}
   POST /remove   {nr}
   POST /restore  {nr}
@@ -41,6 +42,7 @@ ROOTS = [
 OWN_GITHUB_RE = re.compile(r"github\.com[/:]ghbalf/", re.I)
 REGISTRY = os.path.join(WORKSPACE, "projects", "dashboard", "data", "documents.json")
 LOCKFILE = REGISTRY + ".lock"
+PROJECT_REGISTRY = os.path.join(WORKSPACE, "projects", "registry.json")
 HOST = os.environ.get("DOCS_API_HOST", "0.0.0.0")
 PORT = int(os.environ.get("DOCS_API_PORT", "8092"))
 MAX_DOC_BYTES = 2 * 1024 * 1024
@@ -498,6 +500,9 @@ class Handler(BaseHTTPRequestHandler):
                 return out
             if path == "/search":
                 return {"hits": search_content(q1("q"))}
+            if path == "/projects":
+                with open(PROJECT_REGISTRY, encoding="utf-8") as f:
+                    return json.load(f)
             if path == "/candidates":
                 return {"items": candidates(q1("q"))}
             raise RegistryError("Unbekannter Endpunkt", 404)

@@ -19,13 +19,13 @@ const AGENTS = {
 };
 
 const STATUS_LABELS = { planned: 'Geplant', active: 'In Arbeit', in_progress: 'In Arbeit', research_done: 'Recherche fertig', problem: 'Problem', done: 'Fertig', completed: 'Fertig', cancelled: 'Abgebrochen' };
-const STATUS_ICONS  = { planned: '⚪', active: '🔵', in_progress: '🔵', research_done: '🟣', problem: '🔴', done: '✅', completed: '✅', cancelled: '🚫' };
-const STATUS_ORDER  = ['problem', 'active', 'in_progress', 'research_done', 'planned', 'done', 'completed', 'cancelled'];
+const STATUS_ICONS  = { planned: '⚪', paused: '⏸️', active: '🔵', in_progress: '🔵', research_done: '🟣', problem: '🔴', done: '✅', completed: '✅', cancelled: '🚫' };
+const STATUS_ORDER  = ['problem', 'active', 'in_progress', 'research_done', 'planned', 'paused', 'done', 'completed', 'cancelled'];
 
 // Normalize status to column key: planned | active | done
 function statusToColumn(status) {
     if (status === 'done' || status === 'completed' || status === 'cancelled') return 'done';
-    if (status === 'planned') return 'planned';
+    if (status === 'planned' || status === 'paused') return 'planned';
     return 'active'; // in_progress, active, research_done, problem → all "In Arbeit"
 }
 
