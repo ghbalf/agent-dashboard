@@ -90,9 +90,24 @@ function setupFabrikBoard(doc) {
     update();
 }
 
+// Das Board füllt genau den Platz unter dem Systemstatus. Wäre es höher, scrollte die Seite und der
+// Systemstatus verdeckte die Titelzeile mit den Pfeilen.
+function fitFabrikFrame() {
+    const frame = document.getElementById('fabrik-frame');
+    if (!frame || !frame.offsetParent) return;
+    frame.style.display = 'block';
+    frame.style.height = '300px';
+    let scrolled = 0;
+    for (let el = frame.parentElement; el; el = el.parentElement) scrolled += el.scrollTop;
+    const top = frame.getBoundingClientRect().top + scrolled;
+    const padding = parseFloat(getComputedStyle(document.querySelector('.main-content')).paddingBottom) || 0;
+    frame.style.height = Math.max(420, Math.floor(window.innerHeight - top - padding - 4)) + 'px';
+}
+window.addEventListener('resize', fitFabrikFrame);
+
 function loadFabrikBoard() {
     const frame = document.getElementById('fabrik-frame');
-    frame.onload = () => { if (frame.contentDocument) setupFabrikBoard(frame.contentDocument); };
+    frame.onload = () => { fitFabrikFrame(); if (frame.contentDocument) setupFabrikBoard(frame.contentDocument); };
     frame.src = 'data/fabrik-board.html?t=' + Date.now();
 }
 
