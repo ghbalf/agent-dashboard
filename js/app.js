@@ -22,24 +22,77 @@ const STATUS_LABELS = { planned: 'Geplant', active: 'In Arbeit', in_progress: 'I
 const STATUS_ICONS  = { planned: '⚪', paused: '⏸️', active: '🔵', in_progress: '🔵', research_done: '🟣', problem: '🔴', done: '✅', completed: '✅', cancelled: '🚫' };
 const STATUS_ORDER  = ['problem', 'active', 'in_progress', 'research_done', 'planned', 'paused', 'done', 'completed', 'cancelled'];
 
-// Fabrik-Board: alle Spalten auf einen Blick. Leere Spalten schmal, volle breit und je für sich scrollbar,
-// sonst liegt der seitliche Schieber unter der längsten Spalte und die rechten Spalten bleiben unentdeckt.
+// Fabrik-Board (iframe, erzeugt von tools/fabrik/board.py): Spalten in voller Breite, je ein Pfeil am linken und
+// rechten Ende der Titelzeile blättert um genau eine Spalte (Fredi 21.12.). Jede Spalte scrollt für sich, damit die
+// Titelzeile mit den Pfeilen immer sichtbar bleibt.
 const FABRIK_BOARD_CSS = `
-body { margin: 0.75rem; }
-.board { gap: 0.4rem; align-items: stretch; height: calc(100vh - 4.5rem); }
-.spalte { flex: 0 1 6rem; min-width: 4.6rem; box-sizing: border-box; overflow-y: auto; }
-.spalte:has(.karte) { flex: 1 1 13rem; min-width: 9.5rem; }
-.spalte h2 { font-size: 0.8rem; overflow-wrap: anywhere; }
+body { margin: 0.75rem; position: relative; }
+.board { margin: 0 2.9rem; height: calc(100vh - 4.5rem); align-items: stretch; }
+.spalte { box-sizing: border-box; overflow-y: auto; padding-top: 0; }
+.spalte h2 { position: sticky; top: 0; margin: 0 0 0.5rem; padding: 0.6rem 0; background: #e4e4e4; }
+.blaettern { position: absolute; width: 2.4rem; height: 2.4rem; border: 1px solid #aaa; border-radius: 6px;
+  background: #fff; color: #222; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.blaettern:hover:enabled { background: #e3f0fb; border-color: #007acc; }
+.blaettern:disabled { opacity: 0.3; cursor: default; }
+.blaettern-links { left: 0; }
+.blaettern-rechts { right: 0; }
 `;
+// Nur die Anzeige: In der Fabrik heißt die Stufe weiter „geliefert“
+const FABRIK_SPALTENNAMEN = { 'geliefert': 'Tests laufen' };
+
+function setupFabrikBoard(doc) {
+    const board = doc.querySelector('.board');
+    if (!board) return;
+    const style = doc.createElement('style');
+    style.textContent = FABRIK_BOARD_CSS;
+    doc.head.appendChild(style);
+
+    const columns = [...board.querySelectorAll('.spalte')];
+    columns.forEach(col => {
+        const name = FABRIK_SPALTENNAMEN[col.dataset.stufe];
+        const title = col.querySelector('h2');
+        if (name && title) title.textContent = title.textContent.replace(col.dataset.stufe, name);
+    });
+    if (!columns.length) return;
+
+    const positions = () => columns.map(c => c.offsetLeft - columns[0].offsetLeft);
+    const maxScroll = () => board.scrollWidth - board.clientWidth;
+    let target = null; // Ziel einer laufenden Bewegung, damit schnelles Klicken je Klick eine Spalte zählt
+    const makeButton = (cls, sign, label, direction) => {
+        const button = doc.createElement('button');
+        button.className = 'blaettern ' + cls;
+        button.type = 'button';
+        button.textContent = sign;
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.style.top = board.offsetTop + 'px';
+        button.onclick = () => {
+            const from = target ?? board.scrollLeft;
+            const next = direction > 0
+                ? positions().find(x => x > from + 2)
+                : positions().filter(x => x < from - 2).pop();
+            if (next === undefined) return;
+            target = Math.min(next, maxScroll());
+            board.scrollTo({ left: target, behavior: 'smooth' });
+        };
+        doc.body.appendChild(button);
+        return button;
+    };
+    const left = makeButton('blaettern-links', '‹', 'Eine Spalte nach links', -1);
+    const right = makeButton('blaettern-rechts', '›', 'Eine Spalte nach rechts', 1);
+    const update = () => {
+        left.disabled = board.scrollLeft <= 2;
+        right.disabled = board.scrollLeft >= maxScroll() - 2;
+    };
+    board.addEventListener('scroll', update);
+    board.addEventListener('scrollend', () => { target = null; update(); });
+    doc.defaultView.addEventListener('resize', update);
+    update();
+}
+
 function loadFabrikBoard() {
     const frame = document.getElementById('fabrik-frame');
-    frame.onload = () => {
-        const doc = frame.contentDocument;
-        if (!doc || !doc.querySelector('.board')) return;
-        const style = doc.createElement('style');
-        style.textContent = FABRIK_BOARD_CSS;
-        doc.head.appendChild(style);
-    };
+    frame.onload = () => { if (frame.contentDocument) setupFabrikBoard(frame.contentDocument); };
     frame.src = 'data/fabrik-board.html?t=' + Date.now();
 }
 
