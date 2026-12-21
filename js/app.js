@@ -22,6 +22,27 @@ const STATUS_LABELS = { planned: 'Geplant', active: 'In Arbeit', in_progress: 'I
 const STATUS_ICONS  = { planned: '⚪', paused: '⏸️', active: '🔵', in_progress: '🔵', research_done: '🟣', problem: '🔴', done: '✅', completed: '✅', cancelled: '🚫' };
 const STATUS_ORDER  = ['problem', 'active', 'in_progress', 'research_done', 'planned', 'paused', 'done', 'completed', 'cancelled'];
 
+// Fabrik-Board: alle Spalten auf einen Blick. Leere Spalten schmal, volle breit und je für sich scrollbar,
+// sonst liegt der seitliche Schieber unter der längsten Spalte und die rechten Spalten bleiben unentdeckt.
+const FABRIK_BOARD_CSS = `
+body { margin: 0.75rem; }
+.board { gap: 0.4rem; align-items: stretch; height: calc(100vh - 4.5rem); }
+.spalte { flex: 0 1 6rem; min-width: 4.6rem; box-sizing: border-box; overflow-y: auto; }
+.spalte:has(.karte) { flex: 1 1 13rem; min-width: 9.5rem; }
+.spalte h2 { font-size: 0.8rem; overflow-wrap: anywhere; }
+`;
+function loadFabrikBoard() {
+    const frame = document.getElementById('fabrik-frame');
+    frame.onload = () => {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.querySelector('.board')) return;
+        const style = doc.createElement('style');
+        style.textContent = FABRIK_BOARD_CSS;
+        doc.head.appendChild(style);
+    };
+    frame.src = 'data/fabrik-board.html?t=' + Date.now();
+}
+
 // Normalize status to column key: planned | active | done
 function statusToColumn(status) {
     if (status === 'done' || status === 'completed' || status === 'cancelled') return 'done';
@@ -608,7 +629,7 @@ function renderCurrentView() {
         case 'council': renderCouncilDecisions(); break;
         case 'protocols': renderProtocolList(); renderProjectFilters(); break;
         case 'docs': if (typeof renderDocsView === 'function') renderDocsView(); break;
-        case 'fabrik': document.getElementById('fabrik-frame').src = 'data/fabrik-board.html?t=' + Date.now(); break;
+        case 'fabrik': loadFabrikBoard(); break;
         case 'cron': renderCronJobs(); break;
         case 'heartbeat': renderHeartbeat(); break;
         default: renderAgents();
