@@ -111,6 +111,15 @@ function loadFabrikBoard() {
     frame.src = 'data/fabrik-board.html?t=' + Date.now();
 }
 
+// Design guide page (S-062), rebuilt every minute by cron into data/leitfaden/.
+// Load it only once per visit so periodic re-renders keep the scroll position.
+function loadLeitfaden() {
+    const frame = document.getElementById('leitfaden-frame');
+    if (frame.dataset.loaded) return;
+    frame.dataset.loaded = '1';
+    frame.src = 'data/leitfaden/index.html?t=' + Date.now();
+}
+
 // Normalize status to column key: planned | active | done
 function statusToColumn(status) {
     if (status === 'done' || status === 'completed' || status === 'cancelled') return 'done';
@@ -698,6 +707,7 @@ function renderCurrentView() {
         case 'protocols': renderProtocolList(); renderProjectFilters(); break;
         case 'docs': if (typeof renderDocsView === 'function') renderDocsView(); break;
         case 'fabrik': loadFabrikBoard(); break;
+        case 'leitfaden': loadLeitfaden(); break;
         case 'cron': renderCronJobs(); break;
         case 'heartbeat': renderHeartbeat(); break;
         default: renderAgents();
@@ -1109,6 +1119,7 @@ function switchTab(tabName) {
         'protocols': 'protocols-view',
         'docs': 'docs-view',
         'fabrik': 'fabrik-view',
+        'leitfaden': 'leitfaden-view',
         'cron': 'cron-view',
         'heartbeat': 'heartbeat-view'
     };
